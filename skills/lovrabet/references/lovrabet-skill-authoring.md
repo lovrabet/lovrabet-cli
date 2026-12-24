@@ -4,16 +4,16 @@
 
 ## 目录约定
 
-所有新建或更新的 Skill 都在当前 workspace 的 `.agents/skills/<skillCode>/` 下完成。
+新草稿可放在当前项目 `.agents/skills/<skillCode>/` 下。更新已有 Skill 时使用与目标来源一致的可编辑目录。
 
 - `skillCode` 使用简短英文 kebab-case，不超过 64 字符。
 - `SKILL.md` 必须位于 Skill 目录根部。
-- `lovrabet.skill.json` 必须位于 Skill 目录根部。
+- `skill create` 生成 `SKILL.md` 和模板引用的文件。新草稿无需 `lovrabet.skill.json`。安装、同步或推送时由 CLI 管理这份元数据，不手写、不复制其他对象的标识，也不在包内保存凭证。
 - 需要较长规则、schema、示例或脚本时，放入 `references/`、`scripts/` 或 `assets/`，并在 `SKILL.md` 中说明读取时机。
 - `SKILL.md` frontmatter 中 `name` 固定写稳定 `skillCode`，不要写展示文案；面向用户的业务展示名写顶层 `displayName`，即使展示名暂时等于 `skillCode` 也应显式保留。
 - 顶层 `example` 是一条用户可以直接发送的推荐话术；调用方可展示或填入 `/skillCode <example>`，但它不参与 Agent 隐式路由。
 - `example` 必须从 `description` 已覆盖的应触发场景中选取一个具体、典型诉求，并保留该场景的关键业务对象或变量，例如产品资料 Skill 可写 `example: 校验并导入这份产品资料`；不要写“处理这个业务 Skill”等与能力无关的泛化占位句。
-- `example` 可选；缺失、空白或不是单个标量时，`lovrabet skill validate` 会给出 warning，但不阻断 push。
+- `example` 可选；缺失、空白或不是单个标量时，`lovrabet skill validate` 会给出本地建议。它和[发布扫描告警](#发布扫描告警)分开处理。
 - 不要把正文说明、内部 CLI 命令、执行步骤或多个示例写入 `example`，也不要自动生成该字段。
 
 ### Thin Prompt，Thick Skill
@@ -49,9 +49,9 @@
 
 ```bash
 lovrabet skill create --name "<skillCode>" --type read --target .agents/skills
-lovrabet skill validate --dir .agents/skills/<skillCode> --strict
-lovrabet skill push --dir .agents/skills/<skillCode> --diagram-file ./<skillCode>.mmd --format compress
 ```
+
+逐项填写正文和引用文件中的占位符，核对触发条件、权限、读写边界、失败处理和输出，再运行 `lovrabet skill validate --dir .agents/skills/<skillCode> --strict`。即使校验通过，也要用应触发和不应触发的示例核对内容。只请求草稿时到此为止。
 
 业务 Skill 模板类型仅支持 `read | write`。Agent 必须根据业务目标显式传入 `--type`；无法判断是否存在业务副作用时，停止并请求澄清。仅查询、汇总或核对且不改变业务状态时选择 `read`；涉及创建、更新、删除、状态流转、发送、发布或上传等业务副作用时选择 `write`，并在 Skill 契约中定义预览、用户确认、正式执行、读回核对和失败恢复。
 
@@ -59,17 +59,9 @@ lovrabet skill push --dir .agents/skills/<skillCode> --diagram-file ./<skillCode
 
 ## 更新
 
-本地已有目录时，直接编辑 `.agents/skills/<skillCode>/SKILL.md` 和必要资源。当前 workspace 没有目标 Skill 时，先安装当前应用可见的业务 Skill：
+先核对当前应用、稳定 ID、`skillCode`、来源范围和版本。宿主要求登记编辑意图时，先登记并核对返回的来源。已有工作目录时确认其对应同一对象，尤其注意同名 personal 与 company 的有效链接优先指向 personal。来源不明、身份不符、只读或版本变化时停止，不能通过改写元数据切换目标。
 
-```bash
-lovrabet skill install --project --code <skillCode> --format compress
-lovrabet skill validate --dir .agents/skills/<skillCode> --strict
-lovrabet skill push --dir .agents/skills/<skillCode> --diagram-file ./<skillCode>.mmd --format compress
-```
-
-`skill install` 默认安装到用户级 Agent Skill 目录。这里需要直接编辑当前项目中的 Skill，所以显式添加 `--project`，把有效链接写到当前工作目录的 `.agents/skills/<skillCode>`。
-
-如果安装得到的是 company Skill，默认不要覆盖 company 源；新建或更新 personal 副本，通过带 `--diagram-file` 的 `lovrabet skill push` 保存为个人 Skill。
+仅当缺少本地来源且用户要求绑定当前项目时，用 `lovrabet skill install --project --code <skillCode> --format compress` 安装并复核链接。保留原标识和范围，按授权编辑 `SKILL.md` 与必要资源。编辑 company 与提交审核分别核对授权。只要求修改草稿时不提审，也不默认改为 personal。只有明确要求另存个人版时，才使用不同且可用的 `skillCode` 新建独立草稿。
 
 ### 配置 YAML frontmatter
 
@@ -82,7 +74,7 @@ lovrabet skill push --dir .agents/skills/<skillCode> --diagram-file ./<skillCode
 - `metadata.type` 只能是 `read` 或 `write`。
 - 不创建或开启 `metadata.internal`；未知字段默认保留，语义不明确时不修改。
 
-修改后执行 `lovrabet skill validate --dir <dir> --strict`。只有用户明确要求更新 company 源并提交审核时，才按既有流程先 dry-run，再执行带 `--diagram-file` 的 `push --scope company`；否则遵循上文规则创建或更新 personal 副本。company 新版本审核通过前不得声称已生效。
+修改后执行 `lovrabet skill validate --dir <dir> --strict`，复核本次差异。获得发布授权后，按原范围生成流程图并预演。配置修改本身不授权发布。
 
 推荐用户话术：
 
@@ -103,27 +95,34 @@ lovrabet skill push --dir .agents/skills/<skillCode> --diagram-file ./<skillCode
 
 建议从 `flowchart TD` 开始，使用清晰的节点、边和条件标签表达作用流程。提交的文件必须是语法正确的 Mermaid；先让 dry-run 通过，再使用同一份文件正式发布。
 
-将原始 Mermaid 保存为 `.mmd` 文本并通过 `--diagram-file` 传给 dry-run 和正式 push；两次必须使用同一份 Skill 源码和 Mermaid。文件可以放在 Skill 目录内或外；CLI 会把所选文件作为独立 diagram 提交，并在它位于 Skill 目录内时按规范化真实路径从包扫描中精确排除，不会忽略其他 `.mmd` 文件。也可以用 `--diagram-file -` 从标准输入读取。任一部分失败时修正后整体重试，不改成分步发布。
+将原始 Mermaid 保存为 `.mmd` 文本并通过 `--diagram-file` 传给 dry-run 和正式 push；两次必须使用同一份 Skill 源码和 Mermaid。文件可以放在 Skill 目录内或外；CLI 会把所选文件作为独立 diagram 提交，并在它位于 Skill 目录内时按规范化真实路径从包扫描中精确排除，不会忽略其他 `.mmd` 文件。也可以用 `--diagram-file -` 从标准输入读取。校验失败时修正后重新预演。正式提交结果不明时先读回确认，避免重复发布。
+
+## 个人发布预演
+
+确认用户要求发布个人版后，在同一应用中预演。`--dry-run` 会发送包和图供远端校验，不创建版本。先核对返回的目标、`valid`、`errors`、`warnings` 和流程图校验结果。通过下节检查后，使用相同输入去掉 `--dry-run` 正式提交。
+
+```bash
+lovrabet skill push --scope personal --dir .agents/skills/<skillCode> --diagram-file ./<skillCode>.mmd --dry-run --format compress
+```
 
 ## 发布扫描告警
 
-personal `skill push --dry-run` 会用 `visibility=PRIVATE` 调用 SkillHub publish validate，提前返回正式发布会遇到的 errors 和 warnings。errors 始终阻断；正式 push 遇到 warnings 时会展示告警并停止。人工复核后，personal 或 company push 都需显式添加 `--confirm-warnings`，提交未经改写的同一份包。CLI 不根据 warning 文案自行分类。
+personal `skill push --dry-run` 会用 `visibility=PRIVATE` 调用 SkillHub publish validate，提前返回正式发布会遇到的 errors 和 warnings。errors 始终阻断；正式 push 遇到 warnings 时会展示告警并停止。CLI 不根据 warning 文案自行分类。
 
 发布扫描告警是打包反馈，不是修改业务 Skill 的授权。不要为了通过扫描删除、替换或改写业务 Skill 中的标识、映射、路径、规则、scripts 或 references。先确认告警内容：
 
-- 真实问题（例如明文凭证、违规扩展名或内容格式不匹配）：personal push 不会因 warning 自动停止，仍需根据返回结果尽快修复；涉及凭证时还必须轮换。
-- 已确认的误报：保留源码，不要创建内容不同的临时发布副本。
+- 真实问题（例如明文凭证、违规扩展名或内容格式不匹配）：停止发布，在授权范围内修复后重新预演；涉及凭证泄露时通知凭证持有人轮换。
+- 仅当人工复核确认剩余告警均为误报后，personal 和 company 才可在正式提交时加 `--confirm-warnings`，提交未经改写的同一份包和图。无告警时省略该选项。应用、范围、版本、内容、图或告警有变化时重新预演和复核。
 
 CLI 不自动创建脱敏包，也不自动改写源 Skill。
 
 ## 发布公司级版本
 
-本地目录确认可交付后，可提交公司级 Skill 新版本审核：
+经明确授权后先预演。核对 `NAMESPACE_ONLY`、包和图的校验结果，并按[发布扫描告警](#发布扫描告警)处理。通过后使用同一命令去掉 `--dry-run` 提交审核。
 
 ```bash
 lovrabet skill validate --dir .agents/skills/<skillCode> --strict
-lovrabet skill push --scope company --dir .agents/skills/<skillCode> --diagram-file ./<skillCode>.mmd --dry-run
-lovrabet skill push --scope company --dir .agents/skills/<skillCode> --diagram-file ./<skillCode>.mmd --confirm-warnings --format compress
+lovrabet skill push --scope company --dir .agents/skills/<skillCode> --diagram-file ./<skillCode>.mmd --dry-run --format compress
 ```
 
 `push --scope company` 使用 SkillHub `NAMESPACE_ONLY` 可见性把 Skill 包与 Mermaid 一起提交审核。命令成功只表示带图的新版本已提交 review；审核通过前不要声称该版本已对所有成员生效。需要本机 Agent 使用生效版本时，审核后再执行 `lovrabet skill install --code <skillCode>`。
@@ -138,7 +137,7 @@ lovrabet skill push --scope company --dir .agents/skills/<skillCode> --diagram-f
 
 ## 发布后检查
 
-`lovrabet skill push` 成功后，使用下面命令确认本地和云端可见性：
+先看提交回执。若 `alreadyPublished=true` 且 `contentIdentical=true`，只报告内容相同，不能声称新增版本、提交了新审核或更新了图。个人版按应用、稳定 ID、范围与版本核对远端记录。公司版区分提交审核和审核生效。本地链接另行核对，查看项目链接时加 `--project`。
 
 ```bash
 lovrabet skill list --scope all --format compress

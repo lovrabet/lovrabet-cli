@@ -36,14 +36,14 @@ minute hour day-of-month month day-of-week
 ### 获取 `{read}` 能力集合
 
 ```bash
-lovrabet schema --format compress --jq '[.data.services[] as $s | $s.commands[] | select(.risk == "read") | {service: $s.service, command}]'
+lovrabet schema --format compress --jq '.data | {cli: {version: .cli.version}, schemaVersion, commands: [.services[] as $s | $s.commands[] | select(.risk == "read") | {service: $s.service, command}]}'
 ```
 
 - 同时记录同一输出中的 `cli.version` 和 `schemaVersion`，作为本次判断的依据。不同环境安装的 CLI 版本可能不同；不沿用其他环境的结论，不把某个版本的命令数量或清单当成固定事实。
 - 过滤结果是完整可选范围，由任务需求选择必要子集；不要求任务用上全部命令，也不得自行缩小成“查询类命令”或固定的小清单。
 - 按 `risk` 标签判断，不按命令名或副作用直觉判断：`skill install`、`skill create`、`file upload`、`sql exec`、`bff exec` 当前都标记为 `read`，不会因为会安装文件、执行脚本或产生业务产物而被排除；`schedule delete` 是 `high-risk-write`，不会因为用途是清理而被当作 `read`。
 - 命令缺失 `risk`、值未知，或 schema 无法读取时，该命令按不可用处理，不猜为 `read`；未完成本检查前不进入创建。
-- 需要某个命令的参数、认证或适用范围时，读取完整 schema 输出和该命令的 `--help`，不凭记忆推断。
+- 需要某个命令的参数、认证或适用范围时，按[命令筛选示例](lovrabet-output-format-jq.md#只读示例)读取目标命令的完整定义和该命令的 `--help`，不凭记忆推断。
 - `{read}` 标签只界定无人值守任务的可选工具集合，不替代身份、RBAC、应用权限、业务授权和可信契约验证；`sql exec`、`bff exec` 等仍须遵循 SKILL.md 的标识来源与契约要求。
 
 ### 审查完整任务流程

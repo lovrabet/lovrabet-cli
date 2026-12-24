@@ -23,14 +23,14 @@ lovrabet workspace use --app <name>
 - `init`：只为尚未绑定应用的目录建立 Lovrabet 应用上下文；已有绑定时停止并提示使用 `use`
 - `use`：只修改已有应用绑定；尚未绑定时停止并提示先使用 `init`
 
-状态判断只读取当前目录 `.lovrabet.json`，不会把全局配置中的应用选择当作当前目录已经初始化。只有顶层非空 `appcode`，或 `defaultApp` 指向有效的 `apps.<name>.appcode`，才算已有活动绑定；旧字段、未选中的 alias 和无效 `defaultApp` 不算绑定。配置文件只包含 `format`、域名等非应用字段时，仍可执行 `init`。
+当前目录明确设置了非空顶层 `appcode`，或当前目录的 `defaultApp` 指向合并配置中的有效别名时，视为已有活动绑定；旧字段、未选中的 alias 和无效 `defaultApp` 不算绑定。配置文件只包含 `format`、域名等非应用字段时，仍可执行 `init`。
 
 ## 参数
 
 | 参数 | 说明 |
 |------|------|
-| `--app <name>` | 应用名称。CLI 会用当前 AK 查询可访问的已发布应用并解析 appcode |
-| `--appcode <code>` | 直接写入 appcode，不需要远端查询 |
+| `--app <name>` | 本地别名直接使用已配置的 AppCode。未匹配时，用当前 AK 查询可访问的已发布应用 |
+| `--appcode <code>` | 唯一匹配本地应用配置时绑定该别名，其他情况直接写入 AppCode。无需远端查询 |
 
 必须且只能传 `--app` 或 `--appcode` 之一。
 
@@ -38,7 +38,7 @@ lovrabet workspace use --app <name>
 
 以下示例从尚未绑定应用的新目录开始，按顺序执行；只设置默认应用，不新增连接设置。已有连接设置会保留，无需为绑定应用选择环境。
 
-直接用 appcode：
+使用没有匹配本地别名的 AppCode：
 
 ```bash
 lovrabet workspace init --appcode app-64e32817
@@ -73,11 +73,10 @@ lovrabet workspace use --app crm
 
 ## 注意事项
 
-- 多个应用名称共享当前连接配置与用户 accessKey；`--app` 只改变目标应用。详见 [配置参考](lovrabet-config.md)。
-- 临时查询其他应用不改变当前用户身份，也不需要修改默认应用配置。
+- 本地应用可共享顶层 AK，也可通过 `apps.<name>.accessKey` 和 `apps.<name>.env` 指定凭证与环境，七项服务地址也可分别覆盖。详见 [配置参考](lovrabet-config.md)。
+- 临时查询使用本次应用参数即可；核对身份时，将相同参数传给 `auth info`。
 - 不要主动创建或修改工作目录配置；只有用户明确要求“初始化当前目录”“记住这个应用”“绑定这个工作目录”等语义时，才执行 `workspace init/use`
 - 执行前先判断当前目录状态：没有应用绑定用 `workspace init`，已有应用绑定用 `workspace use`
 - 如果连续多次在同一目录使用同一个 app 或 appcode，可以提醒用户是否要写入当前目录 `.lovrabet.json`，但必须先得到明确同意
-- `--app <name>` 需要当前已有合法 AccessKey，因为 CLI 要查询当前 AK 可见的应用列表
-- 未发布应用不能被绑定为工作目录默认应用
+- 通过远端名称绑定时，CLI 要求有效 AK 并检查发布状态。本地别名直接建立配置绑定，业务操作仍由服务端鉴权。
 - 如果只是临时执行一次命令，优先直接在目标命令上传 `--app` 或 `--appcode`

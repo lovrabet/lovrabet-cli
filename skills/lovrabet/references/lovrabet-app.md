@@ -25,7 +25,7 @@ lovrabet app list --include-unpublished
 | `--include-unpublished` | 排查用：包含未发布应用 |
 
 **行为**：
-- 默认：远端优先，成功后刷新 cache，只展示已发布应用
+- 远端目录按本次环境和 AK 查询，默认展示已发布应用，成功后刷新 cache。另列出本地配置的别名
 - 远端失败且本地有 cache：回退到 cache
 - `--local`：只读 cache
 - `--include-unpublished`：仅用于确认未发布应用是否在远端目录或 cache 中；不要把未发布应用作为 `dataset` / `data` / `sql` / `bff` 目标
@@ -34,15 +34,14 @@ lovrabet app list --include-unpublished
 **缓存路径**：
 
 ```text
-~/.lovrabet/cache/<env>/<ak-fingerprint>/my-apps.json
+~/.lovrabet/cache/<env>/<ak-fingerprint>/<runtime-fingerprint>/my-apps.json
 ```
 
 **输出**：
-- `data.items`：应用列表；默认只包含已发布、可运行态访问的应用
+- `data.items`：应用条目。`definedIn: "local"` 表示本地别名，条目的 `env` 为选中它时生效的环境；只有 Runtime 完整地址、环境和 AK 均相同的目录才用于判断其发布状态。列出其他本地别名时不会向这些部署发起查询。本地登记不授予平台访问权限
 - `data.items[].enableI18n`：应用是否开启国际化；旧缓存或远端缺失该字段时为 `null`
 - `data.items[].languages`：应用支持的语种列表，来自平台真实 `i18nInfo.langs`
 - `data.items[].i18nInfo`：平台返回的应用国际化配置
-- `data.items[].locale`：本地应用本地化设置覆盖，可能为 `null`；不是 CLI 语言，也不代表平台支持语种
 - `data.meta.env`：实际环境标识，用于排障；最终服务地址以 `doctor` 为准
 - `data.meta.source`：来源
 - `data.meta.fetchedAt`：最近同步时间

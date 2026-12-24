@@ -11,7 +11,7 @@ lovrabet approval todo --app-code <APP_CODE>
 lovrabet approval todo --app-code <APP_CODE> --page 2 --page-size 20 --format compress
 ```
 
-待办参数是 `appCode`、`currentPage` 和 `pageSize`，任务详情通过 query 传 `appCode`，批准、拒绝、转交通过请求体传 `appCode`。所有请求使用 `/client/` 入口和当前 User AK，应用范围由服务端校验。
+待办参数是 `appCode`、`currentPage` 和 `pageSize`，任务详情通过 query 传 `appCode`，批准、拒绝、转交通过请求体传 `appCode`。CLI 使用当前 User AK，通过 SDK 调用 `{runtimeDomain}/approval-flow/v1/...`，服务端校验应用范围。
 
 ## 查看任务
 
@@ -37,7 +37,7 @@ lovrabet approval approve --task-id <TASK_ID> --comment '同意' --yes
 lovrabet approval reject --task-id <TASK_ID> --comment '需要补充材料' --yes
 ```
 
-`approve` 和 `reject` 都调用 Runtime 的 `/client/flow/approve`，区别只在请求体的 `approved` 值。流程后续路径由已发布流程定义决定，CLI 不自行解释。
+`approve` 和 `reject` 都调用 Runtime 的 `/approval-flow/v1/flow/approve`，区别只在请求体的 `approved` 值。流程后续路径由已发布流程定义决定，CLI 不自行解释。
 
 ## 转交
 
@@ -78,7 +78,7 @@ lovrabet approval approve --task-id <TASK_ID> \
 
 对于 `FORM_FLOW` 表单流程，创建业务记录和发起审批是两个步骤。`data create` 成功只表示业务记录已创建，不表示流程已启动；需要审批的业务不能把它当作完整提交流程。
 
-本 CLI 已提供审批任务的 `todo`、`task-detail`、`approve`、`reject`、`transfer`；没有表单 `start` 或流程实例查询命令。任务要求发起流程时，使用已授权的应用页面或可信业务 Skill 明确绑定的业务入口；不能猜测 `/client/flow/start`，也不能把 User AK 发往浏览器登录接口。先创建业务记录再由浏览器或其他已授权入口启动流程的既有顺序保持不变。
+本 CLI 已提供审批任务的 `todo`、`task-detail`、`approve`、`reject`、`transfer`；没有表单 `start` 或流程实例查询命令。任务要求发起流程时，使用已授权的应用页面或可信业务 Skill 明确绑定的业务入口。先创建业务记录，再从该入口启动流程。User AK 仅用于运行态 API。
 
 `FORM_FLOW` 启动的最小契约是 `appCode`、本次实际使用的单个 `pageId` 和已创建记录的 `dataId`；`datasetCode` 可省略，后端按页面的标准主表单解析，也可显式传入已确认的编码。此可选规则仅针对表单启动，普通 data 模型选择和独立流程合同不因此改变，也不能用 `datasetCode` 推断唯一页面或流程。
 

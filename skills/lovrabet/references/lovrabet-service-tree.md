@@ -139,7 +139,7 @@ lovrabet data getOne --appcode app-xxxxxxxx --code aaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 | `service` | 服务编码，进入命令路径，例如 `crm`。也兼容 `{ "code": "crm", "name": "CRM" }`。 |
 | `name` / `description` | 展示名称和说明，会出现在 help、schema、doctor 中。 |
 | `app` | 单应用快捷绑定。可写 appcode 或应用名。 |
-| `apps` | 多应用默认目标，例如 `{ "crm": "app-xxx", "order": { "appcode": "app-yyy" } }`；各应用共享当前连接环境和用户身份。 |
+| `apps` | 多应用默认目标，例如 `{ "crm": "app-xxx", "order": { "appcode": "app-yyy" } }`；业务服务绑定只提供调用目标，沿用本次 CLI 已解析的环境和用户身份。 |
 | `appBindings` | 兼容旧命名，语义同 `apps`。 |
 | `defaults` | 服务级默认底层参数，会被资源和动作继承。 |
 | `resources` | 业务对象树。每个节点可继续嵌套 `resources`。 |
@@ -250,7 +250,7 @@ lovrabet doctor
 
 动态命令仍走 Lovrabet CLI 的统一 runner：认证、appcode 决议、已发布应用访问限制、risk、dry-run、`--format` 和 `--jq` 都会生效。manifest 的应用绑定提供能力的默认目标；用户显式传入 `--appcode` 或 `--app` 时，不注入 manifest 的默认应用。两者同时提供时 `--appcode` 优先。显式选择只决定调用目标，不证明已绑定的 Dataset、SQL 或 Backend Function 可用于该目标；执行前仍须按[应用选择指引](../guides/app-resolution.md)核对资源归属与适用范围。
 
-连接环境和用户 AK 沿用本次已解析配置，应用绑定不切换它们。manifest 未声明 `env` 时直接沿用当前环境；已有绑定声明 `env` 时，它只约束能力适用的环境。与当前环境不一致时，执行和 dry-run 都在读取业务上下文或调用业务能力前返回错误，不自动换环境、换 AK 或重试。Agent 应报告环境不匹配，不为消除错误自行修改连接设置。
+连接环境和用户 AK 沿用本次已解析配置，Service Tree 的资源绑定不切换它们。manifest 未声明 `env` 时直接沿用当前环境；已有绑定声明 `env` 时，它只约束能力适用的环境。与当前环境不一致时，执行和 dry-run 都在读取业务上下文或调用业务能力前返回错误，不自动换环境、换 AK 或重试。Agent 应报告环境不匹配，不为消除错误自行修改连接设置。
 
 ## 兼容旧格式
 

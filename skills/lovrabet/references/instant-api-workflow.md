@@ -19,7 +19,7 @@ lovrabet data <command> --code <datasetCode> --params '<json>'
 
 `--app` / `--appcode` 只对本次命令生效。临时选择其他应用后，后续每条 `detail`、`data` 或执行命令都必须显式携带该目标；资源标识必须与发现它的 AppCode 配对，不能依靠上一条命令改变默认值。
 
-按数据集名称用 `--name`，已知物理表名用 `--table-name <表名前缀>`，多个筛选条件按 AND 组合，详见[数据集发现](dataset-discovery-workflow.md)。拿到数据集后，核对字段、动作权限和任务授权再操作。
+按已知数据集 code、物理表名或展示名称，分别使用 `--code`、`--table-name` 或 `--name`。按[数据集发现](dataset-discovery-workflow.md)确认唯一目标后，核对字段、动作权限和任务授权再操作。
 
 ## 架构说明
 
@@ -78,7 +78,7 @@ lovrabet data filter --code <code> --params '{
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `where` | object | 查询条件 |
-| `select` | string[] | 返回字段列表 |
+| `select` | string[] | 返回字段列表，保留业务判断、计算、关联、验证筛选、对账或后续操作需要的字段 |
 | `orderBy` | object[] | 稳定排序，例如按唯一字段 `[{"id":"asc"}]` |
 | `currentPage` | number | 页码，从 1 开始 |
 | `pageSize` | number | 每页条数；翻页时保持不变 |
@@ -86,10 +86,14 @@ lovrabet data filter --code <code> --params '{
 翻页时必须保持 `where`、`select`、`orderBy`、`pageSize` 不变，只递增 `currentPage`。分页查询优先使用唯一且稳定的排序字段，避免跨页重复或遗漏。查询后可投影记录和分页元数据：
 
 ```bash
-lovrabet data filter --code <code> --params '{"where":{"status":{"$eq":"active"}},"orderBy":[{"id":"asc"}],"currentPage":2,"pageSize":20}' --format compress --jq '.data.result | {tableData, paging}'
+lovrabet data filter --code <code> --params '{"where":{"status":{"$eq":"active"}},"select":["id","status"],"orderBy":[{"id":"asc"}],"currentPage":2,"pageSize":20}' --format compress --jq '.data.result | {tableData, paging}'
 ```
 
+`select` 只缩小请求返回的字段，以实际返回为准。只需特定输出字段时，可以用 `--jq` 投影记录，再保留核对范围所需的 `paging`。
+
 确认 `paging.currentPage`、`paging.pageSize` 与请求一致，并检查 `tableData` 是否满足 `where`。条件未生效或返回形状异常时，本次结果不可作为业务结论；先修正查询，不要把未过滤内容解释为完整业务事实。
+
+需要完整集合时，保留 `paging` 并按唯一、稳定的排序读取后续页面。按已核实的唯一记录键检查重复，核对有效记录数与接口提供的总数。字段不足时补查所需字段，再按同一筛选条件及排序核验相关记录。发生漏页、重复或总数无法对账时，按已核实的覆盖范围说明结果，暂缓完整结论及依赖它的操作。
 
 ### data getOne — 单条查询
 

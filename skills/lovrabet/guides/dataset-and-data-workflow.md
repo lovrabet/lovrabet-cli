@@ -19,7 +19,7 @@ lovrabet api-doc detail --code dataset_data_filter
 
 3. 定位数据集
 
-根据已有线索选择一个筛选参数即可：数据集名称用 `--name`，物理表名用 `--table-name`，数据集 code 用 `--code`。不要要求用户补齐另外两个参数。
+按[数据集发现的判定条件](../references/dataset-discovery-workflow.md)选择筛选参数。已知 code 用 `--code`，已知物理表名用 `--table-name`，已知展示名称用 `--name`。
 
 ```bash
 lovrabet dataset list --name "<关键词>"
@@ -28,7 +28,7 @@ lovrabet dataset list --name "<关键词>"
 lovrabet dataset list --table-name crm_product
 ```
 
-多个筛选参数同时传入时按 AND 组合。表名采用前缀匹配，可能返回多个候选；先核对返回的 `table`、`name` 和 `code`。详细规则见 [数据集发现](../references/dataset-discovery-workflow.md)。
+多个筛选参数同时传入时按 AND 组合。名称和表名筛选可能返回多个候选。核对 `table`、`name` 和 `code`，确认目标应用内唯一的数据集后再继续。
 
 如需限定候选 app：
 
@@ -46,20 +46,22 @@ lovrabet dataset list --app <name> --name "<关键词>"
 lovrabet dataset detail --code <datasetCode>
 ```
 
-5. 需要 SDK 调用示例时读取数据集 SDK 文档
+5. 需要筛选接口的请求示例时查阅内置文档
 
 ```bash
-lovrabet dataset sdk-doc --code <datasetCode>
+lovrabet api-doc detail --code dataset_data_filter
 ```
+
+编写 Personal Backend Function 需要该数据集的 SDK 调用示例时，使用 `lovrabet dataset sdk-doc --code <datasetCode>`。
 
 6. 拿到 `datasetCode` 后，再进入 `data` 子命令
 
 ```bash
 # 第 1 页：过滤、稳定排序和分页都放进一个 --params JSON
-lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"active"}},"orderBy":[{"id":"asc"}],"currentPage":1,"pageSize":20}'
+lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"active"}},"select":["id","status"],"orderBy":[{"id":"asc"}],"currentPage":1,"pageSize":20}'
 
 # 第 2 页：复制上一页参数，只递增 currentPage
-lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"active"}},"orderBy":[{"id":"asc"}],"currentPage":2,"pageSize":20}'
+lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"active"}},"select":["id","status"],"orderBy":[{"id":"asc"}],"currentPage":2,"pageSize":20}'
 
 lovrabet data getOne --code <datasetCode> --params '<json>'
 lovrabet data create --code <datasetCode> --params '<json>'
@@ -70,10 +72,12 @@ lovrabet data delete --code <datasetCode> --params '<json>' --yes
 
 `data filter` 的 `where`、`select`、`orderBy`、`currentPage`、`pageSize` 都是 `--params` JSON 字段。不要使用 `--where`、`--select`、`--order-by`、`--current-page`、`--page`、`--page-size`；CLI 会拒绝这些误用。翻页时保持筛选条件、返回字段、排序和 `pageSize` 不变，只递增从 1 开始的 `currentPage`。分页查询应使用唯一且稳定的排序字段，避免跨页重复或遗漏。
 
-查询后核对记录和分页元数据：
+用 `select` 保留业务判断、计算、关联、核验和后续操作所需字段。汇总、对账或批量处理需要完整集合时，保留 `paging` 并核对实际覆盖范围。按 [Instant API 查询规则](../references/instant-api-workflow.md)完成翻页后再交付全量结论。
+
+查询后核对记录和分页元数据。
 
 ```bash
-lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"active"}},"orderBy":[{"id":"asc"}],"currentPage":1,"pageSize":20}' --format compress --jq '.data.result | {tableData, paging}'
+lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"active"}},"select":["id","status"],"orderBy":[{"id":"asc"}],"currentPage":1,"pageSize":20}' --format compress --jq '.data.result | {tableData, paging}'
 ```
 
 必须确认 `paging.currentPage`、`paging.pageSize` 与请求一致，并检查 `tableData` 是否满足 `where`。条件未生效、分页元数据不符或返回形状异常时，本次查询结果不可作为业务结论；先检查 `--params`，必要时执行 `lovrabet data filter --help`。
@@ -96,14 +100,6 @@ lovrabet data filter --code <datasetCode> --params '{"where":{"status":{"$eq":"a
 - 要确认字段是否可写
 - 要确认主键 / 操作列表
 - 要给 `data create/batchCreate/update` 组参数
-
-## 什么时候看 `dataset sdk-doc`
-
-以下场景补一轮 `dataset sdk-doc`：
-
-- 需要在 Personal Backend Function 或其他可交付源码中调用运行态 SDK
-- 需要确认 SDK 参数结构，而不只是字段名
-- 要把数据访问方式写进可交付源码或文档
 
 统计或报告涉及正式业务口径时，先读 [指标查询与分析](metric-consumption.md)；不能用原始字段或当前页重算替代可信指标。
 

@@ -19,7 +19,7 @@ lovrabet skill create --name invoice-review --type write --dry-run
   references/output-contract.md
 ```
 
-生成的草稿带有 `【...】` 占位符。Agent 必须根据业务目标显式传入 `--type read|write`；无法判断是否存在业务副作用时停止并请求澄清。frontmatter `name` 是稳定 `skillCode`，`displayName` 根据用户实际展示诉求填写人类可读名称，`description` 应写模型触发语义，说明何时使用、不要使用的边界和关键词。CLI 会检查 `SKILL.md` 与 frontmatter 必要字段；缺少顶层 `displayName` 会 warning，但正文、章节、references、占位符和输出协议不参与 CLI validate 或 push 阻断。
+生成的草稿带有 `【...】` 占位符。Agent 必须根据业务目标显式传入 `--type read|write`；无法判断是否存在业务副作用时停止并请求澄清。frontmatter `name` 是稳定 `skillCode`，`displayName` 根据用户实际展示诉求填写人类可读名称，`description` 应写模型触发语义，说明何时使用、不要使用的边界和关键词。CLI 会检查 `SKILL.md` 与 frontmatter 必要字段；缺少顶层 `displayName` 产生本地建议。另行核对正文、引用文件、占位符和输出协议。通过本地校验不保证通过远端发布扫描。
 
 ## 必要元数据检查
 
@@ -101,12 +101,13 @@ personal 与 company 同名时 personal 优先；只有 company 时链接 compan
 
 ## 推送
 
+先按[创作指引](lovrabet-skill-authoring.md#更新)核对身份与授权。默认范围为 personal，更新公司源时必须明确选择 company。以下为个人版预演。核对包、图和[扫描结果](lovrabet-skill-authoring.md#发布扫描告警)后，仅在已获发布授权且输入未变时去掉 `--dry-run`。
+
 ```bash
-lovrabet skill push --dir ~/.lovrabet/cache/production/<ak_fingerprint>/skills/app-1/personal/sales_playbook --diagram-file ./sales-playbook.mmd
-lovrabet skill push --dir ./app-1--sales_playbook --diagram-file ./sales-playbook.mmd
+lovrabet skill push --scope personal --dir ./app-1--sales_playbook --diagram-file ./sales-playbook.mmd --dry-run
 ```
 
-`push` 读取目录下的 `SKILL.md`。frontmatter `name` 继续用于推导稳定 `skillCode`；顶层 `displayName` 会作为远端展示名提交到 SkillHub。没有 `displayName` 时，CLI 才回退使用 `lovrabet.skill.json` 中的名称。没有元数据时从目录名推导 `skillCode`，并去掉当前 App 的 `<appCode>--` 前缀。上传前会用该 `skillCode` 在当前 App namespace 下精确查询远端 Skill，命中时先把远端 scope、版本、状态、名称和描述写回 `lovrabet.skill.json`，再重新读取本地目录进入上传逻辑。
+`push` 读取目录下的 `SKILL.md`。frontmatter `name` 继续用于推导稳定 `skillCode`；顶层 `displayName` 会作为远端展示名提交到 SkillHub。没有 `displayName` 时，CLI 才回退使用 `lovrabet.skill.json` 中的名称。没有元数据时从目录名推导 `skillCode`，并去掉当前 App 的 `<appCode>--` 前缀。上传前会用该 `skillCode` 在当前 App namespace 下精确查询远端 Skill，由 CLI 按来源管理 `lovrabet.skill.json`。初建草稿可以没有该文件，不手工补齐元数据或用其改变来源。
 
 `push` 默认创建或更新 personal Skill。发布新 SkillVersion 时 `--diagram-file` 必填；文件内容是 Agent 根据本次 Skill 源码直接编写、且语法正确的原始 Mermaid flowchart，也可传 `--diagram-file -` 从标准输入读取。文件可位于 Skill 目录内或外；CLI 不把流程图加入 Skill 包、本地元数据或安装目录，而是与 Skill 包在同一个发布请求中提交。位于 Skill 目录内时，只有 `--diagram-file` 选中的规范化真实路径会从包扫描中排除，其他 `.mmd` 文件仍按普通包文件处理。SkillHub 必须明确确认图已校验、已绑定；缺少回执的旧服务会被视为不支持联合发布。流程图缺失、Mermaid 语法错误或服务端拒绝时，整个 push 失败，不先发布无图版本。若远端刷新后的元数据 scope 是 `company`，默认 personal push 会在上传前失败，并提示使用公司级 push 工作流。Builtin Skill 不能 push，也不能通过 company scope 提交审核。
 
@@ -114,10 +115,9 @@ lovrabet skill push --dir ./app-1--sales_playbook --diagram-file ./sales-playboo
 
 ```bash
 lovrabet skill push --scope company --dir .agents/skills/sales-playbook --diagram-file ./sales-playbook.mmd --dry-run
-lovrabet skill push --scope company --dir .agents/skills/sales-playbook --diagram-file ./sales-playbook.mmd --confirm-warnings
 ```
 
-`push --scope company` 读取本地 Skill 目录与流程图并向 SkillHub 提交公司级新版本审核。`--dry-run` 会同时校验 Skill 包和 Mermaid，不创建版本或审核任务；正式提交使用 `visibility=NAMESPACE_ONLY`，两者必须一起成功，成功后版本进入审核，不代表已经成为 effective Skill。审核通过并需要本机 Agent 使用时，再运行 `lovrabet skill install` 安装已生效版本。
+预演通过并核对授权后去掉 `--dry-run` 提交。仅当人工复核剩余告警均为误报时才对同一份包和图添加 `--confirm-warnings`。`push --scope company` 读取本地 Skill 目录与流程图并向 SkillHub 提交公司级新版本审核。`--dry-run` 会同时校验 Skill 包和 Mermaid，不创建版本或审核任务；正式提交使用 `visibility=NAMESPACE_ONLY`，两者必须一起成功，成功后版本进入审核，不代表已经成为 effective Skill。审核通过并需要本机 Agent 使用时，再运行 `lovrabet skill install` 安装已生效版本。
 
 ## 精确版本流程图维护
 

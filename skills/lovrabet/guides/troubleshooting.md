@@ -6,15 +6,13 @@
 
 优先检查：
 
-1. `lovrabet auth status`
-2. `~/.lovrabet.json` 或项目 `.lovrabet.json` 是否有顶层 `accessKey`
-3. 是否设置了 `LOVRABET_ACCESS_KEY`
+1. 给 `lovrabet auth status` 传入与业务命令相同的应用参数，查看凭证来源。
+2. 核对所选应用的 `accessKey`、项目顶层 `accessKey`、`LOVRABET_ACCESS_KEY`、全局顶层 `accessKey`，CLI 取第一个非空值。
 
 如果确认只是没登录：
 
-- 先执行 `lovrabet auth login --non-interactive`，到命令返回的地址创建 AccessKey
-- 想保留当前配置，使用 `lovrabet auth login --access-key <ACCESS_KEY>`
-- 想切换节点或重建连接配置，执行 `lovrabet config init --region cn|id|global`，再按需执行 `lovrabet auth login --access-key <ACCESS_KEY>`
+- 由用户在本地终端运行 `lovrabet auth login`，选择浏览器或隐藏输入。换号使用 `--force`。
+- CI 通过秘密管理机制注入凭据后用 `lovrabet auth info` 核验身份。无凭据时 `auth login --non-interactive` 返回非零。
 
 ## Permission denied（业务码 202）
 
@@ -27,7 +25,7 @@
 先只读核对，不通过切换身份或环境试探：
 
 1. 用 `lovrabet doctor` 核对最终 Domain、默认 AppCode 及配置来源；项目默认选择优先于全局。
-2. 用 `lovrabet auth info` 核对当前用户。
+2. 给 `lovrabet auth info` 传入相同的目标参数，核对当前用户。
 3. 对照[默认应用与应用发现](app-resolution.md)，核对本次目标及命令中的 `--app` / `--appcode`；上一条命令的临时目标不会自动沿用。
 4. 区分认证失败、权限拒绝、连接错误与查询成功但没有匹配；只在最后一种情况且任务范围允许时扩大只读发现。
 
@@ -49,9 +47,7 @@ lovrabet app list --no-cache
 
 ## `app list --local` 没数据
 
-说明本地还没有建立 cache，或者 cache 已清空。
-
-先执行：
+当前环境、AK 和 Runtime 完整地址需要各自的目录缓存。未找到对应缓存时，在线刷新相同目标的目录：
 
 ```bash
 lovrabet app list

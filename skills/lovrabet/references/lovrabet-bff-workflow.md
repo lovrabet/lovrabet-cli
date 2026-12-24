@@ -77,6 +77,10 @@ lovrabet bff exec --name <functionName> --params '{"key":"value"}'
 
 **输出**：Backend Function 返回值，格式由 `--format` 控制。
 
+## 指标端点
+
+调用指标绑定的 BFF 时，按[指标消费](lovrabet-metric-consumption.md)核对定义、参数和返回。保留服务端实际错误；契约与结果有差异时报告具体字段。
+
 ## 典型工作流
 
 ```bash

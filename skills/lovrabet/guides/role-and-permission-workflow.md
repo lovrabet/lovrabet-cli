@@ -23,9 +23,9 @@ lovrabet role list --type CUSTOM --name 销售 --format compress
 lovrabet role detail --id <roleId> --format compress
 ```
 
-`role list` 返回内置角色和自定义角色，每个角色都包含稳定业务标识 `roleCode`。`builtin=true` 表示不能通过角色更新或删除命令修改。
+`role list` 返回角色的稳定业务标识 `roleCode`。Runtime 按角色类型保护默认角色。CLI 根据接口返回的 `roleType` 展示 `builtin`，`ADMIN`、`USER`、`OWNER` 为 `true`，`DEV`、`CUSTOM` 为 `false`。手工创建的 `USER` 同样受默认角色保护。
 
-### 创建和修改自定义角色
+### 创建、更新和删除角色
 
 ```bash
 lovrabet role create --name <roleName> --role-code <roleCode> --remark <remark> --dry-run --format compress
@@ -39,7 +39,8 @@ lovrabet role delete --id <roleId> --dry-run --format compress
 lovrabet role delete --id <roleId> --yes --format compress
 ```
 
-- 只能创建、更新和删除 CUSTOM 角色。
+- 创建时 `--type` 默认 `CUSTOM`，也可指定 `USER`、`DEV`、`ADMIN` 或 `OWNER`。角色写入需要目标应用的管理权限。
+- 默认角色不能删除。`ADMIN`、`DEV` 不能更新。`USER`、`OWNER` 的改名请求会保留原名，更新后用返回的 `after` 核对实际生效的字段。
 - `--role-code` 最长 64 个字符且全局唯一；创建时省略则由服务端使用角色 ID，更新时可以单独修改。
 - 备注只能设置为非空内容，不能用空字符串清除。
 - 删除可能影响已有成员和权限；必须先确认角色确实不再使用。
@@ -54,7 +55,7 @@ lovrabet role user-remove --role <roleId|exactName> --user <userId> --expect-use
 lovrabet role user-remove --role <roleId|exactName> --user <userId> --expect-user-count <count> --yes --format compress
 ```
 
-- `--user` 使用用户 ID（字符串）；添加时该人员必须已经属于目标应用。
+- `--user` 使用完整用户 ID（字符串，保留大小写和前导零，例如 `cid:Ac-42`、`00042`）；添加时该人员必须已经属于目标应用。
 - `selector.userId` 和 `before/after.userIds` 均输出字符串。
 - `--expect-user-count` 用于防止读取后成员数量已变化，建议每次写入都提供。
 - 重复添加已有成员或移出不存在的成员不会重复写入。
@@ -112,6 +113,24 @@ lovrabet permit role-menus-set --role <roleId|exactName> --revoke --menus <menuI
 ```bash
 lovrabet permit dataset-get --role <roleId|exactName> --format compress
 ```
+
+只关心某一个数据集时，用 `--jq` 按 `datasetCode` 取目标条目，不要输出整份清单。省略 `--role` 读取应用级权限配置，加 `--role` 读取该角色的有效权限：
+
+```bash
+lovrabet permit dataset-get --role <roleId|exactName> --format compress \
+  --jq '.data.datasets[] | select(.datasetCode == "<datasetCode>")'
+```
+
+| 结果 | 含义与下一步 |
+| --- | --- |
+| 有一条输出 | 目标数据集的权限条目。`dataPermitList` 按动作列出权限。 |
+| 没有任何输出 | 该 `datasetCode` 在当前应用未匹配，既不是放行也不是拒绝。先用 `dataset list --code <datasetCode>` 核对 code 与应用，不继续推断权限。 |
+| 带 `--role`，动作的 `allowed` 为 `true` 或 `false` | 该角色对该动作的有效结果，只用于该角色和该动作的判断。管理员角色的各动作均为 `true`。 |
+| 不带 `--role`，动作的 `rolePermit` 为 `null` | 该数据集的这个动作没有单独配置。这不等于放行或拒绝，有效结果还受应用级统一配置影响。判断某角色能否执行时，改用 `--role` 读取有效结果。 |
+| 不带 `--role`，动作的 `rolePermit` 为角色列表 | 该动作已单独配置，列表是可展示的被授权对象。`id` 为 `0`、`-1`、`-2` 的条目分别表示仅自己、全部角色、公开，开发角色不在列表中展示。判断某角色能否执行时，改用 `--role` 读取有效结果。 |
+| `rolePermit` 为空列表 | 该动作已单独配置，但没有可展示的被授权对象。不据此判断放行或拒绝，改用 `--role` 读取有效结果。 |
+
+以实际返回的字段为准。后续写操作仍由当前执行身份、目标动作和该操作的授权决定。
 
 授权或撤权：
 

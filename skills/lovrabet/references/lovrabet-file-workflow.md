@@ -15,7 +15,7 @@
 
 需要机器可读输出时统一加 `--format compress`；需要截取字段时再叠加 `--jq`。
 
-`file upload` 支持 dry-run 预览。正式上传前先用 `--dry-run` 确认目标应用和本地文件；dry-run 只展示 `/client/uploadFile` multipart 请求，不上传文件。
+`file upload` 支持 dry-run 预览。正式上传前先用 `--dry-run` 确认目标应用和本地文件；dry-run 只展示 `/common/v1/uploadFile` multipart 请求，不上传文件。
 
 ## 上传文件
 
@@ -55,7 +55,7 @@ lovrabet file query-url --filepath <filePath> --long-term --format compress
 |------|------|
 | 本地文件不存在 | 检查 `--file` 路径，使用真实本地文件 |
 | 文件超过 50 MB | 拆分或压缩文件；当前运行态上传接口上限为 50 MB |
-| 服务端返回“权限不足” | 先用 `--dry-run` 核对目标 `appCode`；确认无误后，由目标应用管理员为当前用户角色配置 `/client/uploadFile` API 权限 |
+| 服务端返回“权限不足” | 先用 `--dry-run` 核对目标 `appCode`；确认无误后，由目标应用管理员为当前用户角色配置 `/common/v1/uploadFile` API 权限 |
 | `filePath is required` | 先执行 `file upload`，从返回中取 `filePath` |
 | URL 过期或不可访问 | 重新执行 `file query-url` 获取新的临时 URL |
 | 需要下载而不是预览 | 在 `file query-url` 上追加 `--download` |

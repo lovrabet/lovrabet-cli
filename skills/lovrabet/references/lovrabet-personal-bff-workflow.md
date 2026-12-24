@@ -164,7 +164,7 @@ if (!summary || typeof summary.total !== "number") {
 安全边界：
 
 - 浏览器使用当前登录 Cookie，不在前端源码、构建变量、页面配置或日志中保存 Cookie、Client AK、SecretKey 或 token。
-- 服务端使用 Client AK 时，凭据只保存在服务端，并显式设置 `authMode: "client-ak"`；Personal Backend Function 不支持 OpenAPI。
+- 服务端通过 `accessKey` 向 SDK 提供用户 AK，凭据只保存在服务端。
 - 可选链只用于读取能力。禁止使用 `lovrabetClient?.personal?.bff?.execute?.(...)`，因为方法缺失时会静默得到 `undefined`。
 - 能力不存在时明确失败，并升级到包含 `client.personal.bff.execute` 的 SDK 版本。检测通过后通过 `personalBff.execute(...)` 调用，不要提取方法后裸调用。
 - SDK 直接返回个人函数的业务结果，不带 `execSuccess` 或 `execResult`。按前序 CLI 验证得到的返回契约检查必需字段和空态，不用 `result === undefined` 猜测 SDK 能力是否存在。
